@@ -9,6 +9,7 @@ interface Bal { product_id: string; name: string; model: string | null; barcode:
 interface Ord { id: string; order_no: number; client_name: string; status: string }
 interface Line { pid: string; name: string; qty: number; items: { id: string; sn: string }[] }
 interface Out { name: string; issued: number; installed: number; returned: number }
+interface Tech { id: string; full_name: string; role: string }
 
 interface Req {
   id: string;
@@ -20,6 +21,7 @@ interface Req {
   order_no: number;
   client: string;
   by: string | null;
+  receiver: string | null;
   mine: boolean;
   lines: { product: string; model: string | null; serial: string | null; qty: number }[];
 }
@@ -106,6 +108,7 @@ function Requests({ manager }: { manager: boolean }) {
           <div className="text-xs text-fg/60">
             {manager && r.by ? `من ${r.by} · ` : ''}{fmt(r.created_at)}
           </div>
+          <div className="text-sm">المستلم: <b>{r.receiver ?? '—'}</b></div>
           <ul className="space-y-1 text-sm">
             {r.lines.map((l, i) => (
               <li key={i} className="rounded-lg bg-navy-800 px-3 py-1.5">
@@ -140,6 +143,8 @@ function IssueForm({ onSent }: { onSent: () => void }) {
   const { isStockManager } = useAuth();
   const [note, setNote] = useState('');
   const [orders, setOrders] = useState<Ord[]>([]);
+  const [techs, setTechs] = useState<Tech[]>([]);
+  const [receiver, setReceiver] = useState('');
   const [stock, setStock] = useState<Bal[]>([]);
   const [orderId, setOrderId] = useState('');
   const [q, setQ] = useState('');
@@ -161,6 +166,7 @@ function IssueForm({ onSent }: { onSent: () => void }) {
   }, []);
   useEffect(() => {
     supabase.rpc('orders_for_issue').then(({ data }) => setOrders((data ?? []) as Ord[]));
+    supabase.from('profiles').select('id,full_name,role').eq('is_active', true).in('role', ['technician', 'storekeeper']).order('full_name').then(({ data }) => setTechs((data ?? []) as Tech[]));
     loadStock();
   }, [loadStock]);
 
@@ -214,6 +220,7 @@ function IssueForm({ onSent }: { onSent: () => void }) {
 
   const submit = async () => {
     if (!orderId) return setErr('اختار أمر الشغل الأول');
+    if (!receiver) return setErr('اختار المستلم (مين هيستلم الخامات)');
     if (!cart.length) return setErr('مفيش أصناف في القائمة');
     setBusy(true); setErr(''); setMsg('');
     const lines = cart.flatMap((l) =>
@@ -221,11 +228,12 @@ function IssueForm({ onSent }: { onSent: () => void }) {
         ? l.items.map((i) => ({ product_id: l.pid, stock_item_id: i.id, quantity: 1 }))
         : [{ product_id: l.pid, quantity: l.qty }],
     );
-    const { data, error } = await supabase.rpc('request_issue', { p_wo: orderId, p_lines: lines, p_note: note });
+    const { data, error } = await supabase.rpc('request_issue', { p_wo: orderId, p_lines: lines, p_note: note, p_receiver: receiver });
     setBusy(false);
     if (error) return setErr(error.message);
     setCart([]);
     setNote('');
+    setReceiver('');
     loadStock();
     loadIssued();
     if ((data as { status?: string } | null)?.status === 'approved') setMsg('تم الصرف على الأمر ✓');
@@ -244,6 +252,10 @@ function IssueForm({ onSent }: { onSent: () => void }) {
       <select className={inp} value={orderId} onChange={(e) => { setOrderId(e.target.value); setMsg(''); }}>
         <option value="">اختار أمر الشغل...</option>
         {orders.map((o) => (<option key={o.id} value={o.id}>#{o.order_no} · {o.client_name}</option>))}
+      </select>
+      <select className={inp} value={receiver} onChange={(e) => setReceiver(e.target.value)}>
+        <option value="">المستلم (مين هيستلم الخامات)...</option>
+        {techs.map((t) => (<option key={t.id} value={t.id}>{t.full_name}{t.role === 'storekeeper' ? ' (أمين مخزن)' : ''}</option>))}
       </select>
 
       <div className={card + ' space-y-2'}>

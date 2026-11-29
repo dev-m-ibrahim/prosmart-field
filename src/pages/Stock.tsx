@@ -36,14 +36,32 @@ export default function Stock() {
   const { isStockManager } = useAuth();
   const canEdit = isStockManager; // only the stock manager (andro@prosmart.app) adds / edits / deletes stock
   const [msg, setMsg] = useState('');
+  const fail = (m: string) => {
+    setMsg(m);
+    window.alert(m); // الرسالة الحمرا فوق القائمة ممكن ماتبانش، فبنعرضها كمان في نافذة
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  const hide = async (r: Bal) => {
+    const { data, error } = await supabase.from('products').update({ is_hidden: true }).eq('id', r.product_id).select('id');
+    if (error) return fail(error.message.includes('is_hidden') ? 'شغّل sql/step17.sql في Supabase الأول (عمود الإخفاء مش موجود).' : error.message);
+    if (!data || data.length === 0) return fail('الإخفاء اترفض من الصلاحيات. لازم تكون داخل بحساب andro@prosmart.app.');
+    setMsg('');
+    load();
+  };
   const remove = async (r: Bal) => {
-    if (!confirm(`حذف "${r.name}" نهائيًا من المخزن؟`)) return;
-    const { error } = await supabase.from('products').delete().eq('id', r.product_id);
-    if (error) setMsg(error.code === '23503' ? 'المنتج عليه حركات مخزون، مينفعش يتحذف.' : error.message);
-    else {
-      setMsg('');
-      load();
+    if (!window.confirm(`حذف "${r.name}" نهائيًا من المخزن؟`)) return;
+    const { data, error } = await supabase.from('products').delete().eq('id', r.product_id).select('id');
+    if (error) {
+      if (error.code === '23503') {
+        // عليه حركات مخزون: الداتا بيز بترفض الحذف، فبنعرض الإخفاء بدل الحذف
+        if (window.confirm(`"${r.name}" عليه حركات مخزون ومينفعش يتحذف نهائيًا.\nتخفيه من المخزن بدل الحذف؟ (السجل والحركات بتفضل محفوظة)`)) await hide(r);
+        return;
+      }
+      return fail(error.message);
     }
+    if (!data || data.length === 0) return fail('الحذف اترفض من الصلاحيات (RLS). تأكد إنك داخل بحساب andro@prosmart.app وإن step16.sql اتشغّل.');
+    setMsg('');
+    load();
   };
 
   const load = useCallback(async () => {

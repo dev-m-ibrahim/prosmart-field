@@ -27,6 +27,7 @@ const adminNav: NavItem[] = [
   { to: '/admin', label: 'الأوامر', icon: ClipboardList, end: true },
   { to: '/admin/stock', label: 'المخزن', icon: Package },
   { to: '/admin/issue', label: 'صرف', icon: PackageMinus },
+  { to: '/admin/returns', label: 'المرتجعات', icon: Undo2 },
   { to: '/admin/trips', label: 'المشاوير', icon: Car },
   { to: '/admin/feedback', label: 'آراء العملاء', icon: MessageSquareText },
   { to: '/admin/reports', label: 'التقارير', icon: FileText },
@@ -51,6 +52,12 @@ const storeNav: NavItem[] = [
   { to: '/store/inbox', label: 'التنبيهات', icon: Bell },
   { to: '/store/settings', label: 'الإعدادات', icon: Cog },
 ];
+
+// المرتجعات بتظهر لمدير المخزن بس (andro@prosmart.app) في قايمة الإداري
+function AdminShell() {
+  const { isStockManager } = useAuth();
+  return <Shell nav={isStockManager ? adminNav : adminNav.filter((n) => n.to !== '/admin/returns')} />;
+}
 
 function Splash() {
   return (
@@ -87,13 +94,14 @@ export default function App() {
           path="/admin"
           element={
             <RequireRole roles={['admin']}>
-              <Shell nav={adminNav} />
+              <AdminShell />
             </RequireRole>
           }
         >
           <Route index element={<Orders />} />
           <Route path="stock" element={<Stock />} />
           <Route path="issue" element={<Issue />} />
+          <Route path="returns" element={<Returns />} />
           <Route path="inbox" element={<Inbox />} />
           <Route path="inbox/:nid" element={<InboxItem />} />
           <Route path="settings" element={<Settings />} />

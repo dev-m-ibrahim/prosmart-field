@@ -52,6 +52,7 @@ export default function TechOrder() {
   const [r, setR] = useState(emptyR);
   const [creds, setCreds] = useState<Cred[]>([]);
   const [msg, setMsg] = useState('');
+  const [matLeft, setMatLeft] = useState(0); // خامات لسه على ذمة الفني (مش مركّبة ولا مرتجعة)
   const [busy, setBusy] = useState(false);
   const [fbDone, setFbDone] = useState(false); // the customer already sent his opinion + signature from his own phone
   const [tasks, setTasks] = useState<{ id: string; title: string; bonus: number; status: string; tech_note: string | null }[]>([]);
@@ -171,6 +172,10 @@ export default function TechOrder() {
   };
 
   const depart = async () => {
+    if (matLeft > 0) {
+      setMsg(`عليك ${matLeft} من الخامات المصروفة لسه مش متسجّلة. سجّلها (ركّبت / مرتجع لمدير المخزن) واضغط "حفظ الخامات" قبل الانصراف.`);
+      return;
+    }
     if (!fbDone && !window.confirm('العميل لسه ماسجّلش رأيه وتوقيعه (QR). تنصرف برضه؟')) return;
     if (!(await save())) return;
     const { error } = await supabase
@@ -257,7 +262,7 @@ export default function TechOrder() {
       {me?.arrived_at && <p className="text-sm text-brand">وقت الوصول: {fmt(me.arrived_at)}</p>}
       {me?.departed_at && <p className="text-sm text-brand">وقت الانصراف: {fmt(me.departed_at)}</p>}
 
-      {me?.arrived_at && o.kind !== 'survey' && <Materials orderId={id!} />}
+      {me?.arrived_at && o.kind !== 'survey' && <Materials orderId={id!} onLeft={setMatLeft} />}
 
       {tasks.length > 0 && (
         <div className={card + ' space-y-2'}>
