@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Home, Minus, Network, Plus, Trash2, Video } from 'lucide-react';
+import { FileSpreadsheet, Home, Minus, Network, Plus, Share2, Trash2, Video } from 'lucide-react';
+import { exportSurveyForQuotation, shareSurveyExcel, type SurveyMeta } from '../lib/surveyExcel';
 import { supabase } from '../lib/supabase';
 import { t } from '../i18n';
 import { L, btn, card, inp } from '../ui';
@@ -13,11 +14,12 @@ const STYLES: Style[] = ['wifi', 'zigbee', 'panel'];
 
 // Site survey (معاينة): rooms/areas per section, devices picked from the owner-managed catalog.
 export default function SurveyForm({
-  orderId, defaultCustomer, onRegisterSave,
+  orderId, defaultCustomer, onRegisterSave, meta,
 }: {
   orderId: string;
   defaultCustomer: string;
   onRegisterSave?: (save: () => Promise<boolean>) => void;
+  meta?: SurveyMeta;
 }) {
   const [catalog, setCatalog] = useState<CatItem[]>([]);
   const [customer, setCustomer] = useState(defaultCustomer);
@@ -28,6 +30,7 @@ export default function SurveyForm({
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [xBusy, setXBusy] = useState(false);
   const draftKey = `survey-draft-${orderId}`;
 
   useEffect(() => {
@@ -81,11 +84,29 @@ export default function SurveyForm({
   saveRef.current = save;
   useEffect(() => { onRegisterSave?.(() => saveRef.current()); }, [onRegisterSave]);
 
+  const runX = async (fn: () => Promise<void>) => {
+    setXBusy(true);
+    try { await fn(); } catch (e) { setMsg(String((e as Error)?.message ?? e)); } finally { setXBusy(false); }
+  };
   const rooms = data[sec];
   const setRooms = (rs: Room[]) => edit((d) => ({ ...d, [sec]: rs }));
-  const upd = (id: string, patch: Partial<Room>) => setRooms(rooms.map((r) => (r.id === id ? { ...r, ...patch } : r)));
-  const addRoom = () =>
-    setRooms([...rooms, { id: uid(), name: '', floor: rooms.length ? rooms[rooms.length - 1].floor : '', items: [] }]);
+  // A room/area is created once and added to smart home, CCTV and network together (same id in all three).
+  // Renaming / changing the floor is synced by id; devices stay separate per section.
+  const upd = (id: string, patch: Partial<Room>) =>
+    edit((d) => {
+      const nx = { ...d };
+      for (const s of SECTIONS) nx[s] = d[s].map((r) => (r.id === id ? { ...r, ...patch } : r));
+      return nx;
+    });
+  const addRoom = () => {
+    const id = uid();
+    const floor = rooms.length ? rooms[rooms.length - 1].floor : '';
+    edit((d) => {
+      const nx = { ...d };
+      for (const s of SECTIONS) nx[s] = [...d[s], { id, name: '', floor, items: [] }];
+      return nx;
+    });
+  };
   const cfg = data.smart_cfg;
   const setCfg = (patch: Partial<SmartCfg>) => edit((d) => ({ ...d, smart_cfg: { ...d.smart_cfg, ...patch } }));
   const setPanelCount = (n: number) => {
@@ -110,8 +131,13 @@ export default function SurveyForm({
   const delItem = (rid: string, idx: number) =>
     setRooms(rooms.map((r) => (r.id === rid ? { ...r, items: r.items.filter((_, j) => j !== idx) } : r)));
   const delRoom = (r: Room) => {
-    if (r.items.length && !window.confirm(t(`حذف "${r.name || roomWord(sec)}" وكل أجهزتها؟`, `Delete "${r.name || roomWord(sec)}" and all its devices?`))) return;
-    setRooms(rooms.filter((x) => x.id !== r.id));
+    const n = SECTIONS.reduce((a, s) => a + (data[s].find((x) => x.id === r.id)?.items.length ?? 0), 0);
+    if (n && !window.confirm(t(`حذف "${r.name || roomWord(sec)}" من السمارت هوم والكاميرات والشبكات وكل أجهزتها؟`, `Delete "${r.name || roomWord(sec)}" from smart home, CCTV and network, with all its devices?`))) return;
+    edit((d) => {
+      const nx = { ...d };
+      for (const s of SECTIONS) nx[s] = d[s].filter((x) => x.id !== r.id);
+      return nx;
+    });
   };
 
   const floors = useMemo(() => [...new Set(SECTIONS.flatMap((s) => data[s].map((r) => r.floor)).filter(Boolean))], [data]);
@@ -258,6 +284,18 @@ export default function SurveyForm({
           <textarea rows={3} className={inp} value={data.notes} onChange={(e) => edit((d) => ({ ...d, notes: e.target.value }))} />
         </L>
         {msg && <p className="text-sm text-brand">{msg}</p>}
+        {meta && (
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" disabled={xBusy} onClick={() => runX(() => exportSurveyForQuotation(meta, customer, data))}
+              className="flex items-center justify-center gap-1 rounded-xl border border-brand px-2 py-2 text-xs text-brand">
+              <FileSpreadsheet size={14} /> {t('مشاركة للسمارت هوم (Excel)', 'Share to smart-home app (Excel)')}
+            </button>
+            <button type="button" disabled={xBusy} onClick={() => runX(() => shareSurveyExcel(meta, customer, data))}
+              className="flex items-center justify-center gap-1 rounded-xl border border-navy-600 px-2 py-2 text-xs">
+              <Share2 size={14} /> {t('مشاركة Excel منظم', 'Share organized Excel')}
+            </button>
+          </div>
+        )}
         <button type="button" disabled={busy} onClick={save} className={btn + ' w-full'}>
           {busy ? t('جاري الحفظ...', 'Saving...') : dirty ? t('حفظ المعاينة', 'Save survey') + ' •' : t('حفظ المعاينة', 'Save survey')}
         </button>

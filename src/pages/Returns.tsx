@@ -17,8 +17,8 @@ interface R {
 }
 
 export default function Returns() {
-  const { profile } = useAuth();
-  const canAct = profile?.role === 'storekeeper' || !!profile?.is_owner;
+  const { profile, isStockManager } = useAuth();
+  const canAct = isStockManager || profile?.role === 'storekeeper' || !!profile?.is_owner;
   const [rows, setRows] = useState<R[]>([]);
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState('');
@@ -36,13 +36,13 @@ export default function Returns() {
     const { error } = await supabase.rpc(fn, { rid: id });
     setBusy('');
     if (error) return setMsg(error.message);
-    setMsg(fn === 'approve_return' ? 'تم الاعتماد، والرصيد زاد ✓' : 'تم الرفض، القطعة فضلت على ذمة الفني');
+    setMsg(fn === 'approve_return' ? 'تم استلام المرتجع، والرصيد زاد في المخزن ✓' : 'تم الرفض، القطعة فضلت على ذمة الفني');
     load();
   };
 
   return (
     <div className="space-y-3">
-      <h1 className="text-xl font-bold">مرتجعات مستنية موافقتك</h1>
+      <h1 className="text-xl font-bold">مرتجعات مستنية استلامك</h1>
       {msg && <p className="rounded-lg bg-brand/15 px-3 py-2 text-sm text-brand">{msg}</p>}
       {rows.map((r) => (
         <div key={r.id} className={card + ' space-y-2'}>
@@ -64,7 +64,7 @@ export default function Returns() {
           {canAct && (
             <div className="flex gap-2">
               <button disabled={busy === r.id} onClick={() => act(r.id, 'approve_return')} className={btn + ' flex flex-1 items-center justify-center gap-1'}>
-                <Check size={16} /> اعتماد وإضافة للمخزن
+                <Check size={16} /> تم الاستلام وإضافة للمخزن
               </button>
               <button disabled={busy === r.id} onClick={() => act(r.id, 'reject_return')} className="flex flex-1 items-center justify-center gap-1 rounded-xl border border-red-300/50 py-2.5 text-red-200 disabled:opacity-50">
                 <X size={16} /> رفض

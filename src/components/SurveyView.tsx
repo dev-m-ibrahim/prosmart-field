@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { FileDown, Pencil } from 'lucide-react';
+import { FileDown, FileSpreadsheet, Pencil, Share2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { exportPdf } from '../lib/export';
+import { exportSurveyForQuotation, shareSurveyExcel } from '../lib/surveyExcel';
 import { t } from '../i18n';
 import { fmt } from '../ui';
 import SurveyForm from './SurveyForm';
@@ -31,6 +32,12 @@ export default function SurveyView({ order }: { order: O }) {
     if (!d) return;
     setBusy(true);
     try { await exportPdf(`survey-${order.order_no}`, surveyHtml({ ...order, when: fmt(order.scheduled_at) }, cust, d)); } finally { setBusy(false); }
+  };
+
+  const meta = { order_no: order.order_no, client_name: order.client_name, location_text: order.location_text, when: fmt(order.scheduled_at) };
+  const xl = async (fn: () => Promise<void>) => {
+    setBusy(true);
+    try { await fn(); } finally { setBusy(false); }
   };
 
   return (
@@ -67,11 +74,21 @@ export default function SurveyView({ order }: { order: O }) {
             </>
           )}
           {!edit && (
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {d && (
                 <button disabled={busy} onClick={pdf} className="flex items-center gap-1 rounded-xl border border-brand px-3 py-2 text-brand">
                   <FileDown size={14} /> {busy ? t('جاري التجهيز...', 'Preparing...') : t('تصدير PDF', 'Export PDF')}
                 </button>
+              )}
+              {d && (
+                <>
+                  <button disabled={busy} onClick={() => xl(() => exportSurveyForQuotation(meta, cust, d))} className="flex items-center gap-1 rounded-xl border border-brand px-3 py-2 text-brand">
+                    <FileSpreadsheet size={14} /> {t('مشاركة للسمارت هوم (Excel)', 'Share to smart-home app (Excel)')}
+                  </button>
+                  <button disabled={busy} onClick={() => xl(() => shareSurveyExcel(meta, cust, d))} className="flex items-center gap-1 rounded-xl border border-navy-600 px-3 py-2">
+                    <Share2 size={14} /> {t('Excel منظم', 'Organized Excel')}
+                  </button>
+                </>
               )}
               <button onClick={() => setEdit(true)} className="flex items-center gap-1 rounded-xl border border-navy-600 px-3 py-2"><Pencil size={14} /> {t('تعديل المعاينة', 'Edit survey')}</button>
             </div>
