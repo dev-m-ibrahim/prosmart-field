@@ -12,6 +12,7 @@ import { Badge, KindChip, L, btn, card, fmt, inp, kindLabel, taskLabel } from '.
 interface Tech {
   id: string;
   full_name: string;
+  role?: string;
 }
 interface Row {
   id: string;
@@ -208,8 +209,8 @@ function NewOrder({ onDone }: { onDone: () => void }) {
   useEffect(() => {
     supabase
       .from('profiles')
-      .select('id,full_name')
-      .eq('role', 'technician')
+      .select('id,full_name,role')
+      .in('role', ['technician', 'admin']) // الإداري يتسند له أمر زي الفني
       .eq('is_active', true)
       .then(({ data }) => setTechs((data ?? []) as Tech[]));
   }, []);
@@ -327,7 +328,7 @@ function NewOrder({ onDone }: { onDone: () => void }) {
           <div key={t.id} className="flex items-center justify-between rounded-xl bg-navy-800 px-3 py-2">
             <label className="flex items-center gap-2">
               <input type="checkbox" checked={sel.includes(t.id)} onChange={() => toggle(t.id)} />
-              {t.full_name || 'بدون اسم'}
+              {t.full_name || 'بدون اسم'}{t.role === 'admin' ? ' (إداري)' : ''}
             </label>
             {sel.includes(t.id) && (
               <label className="flex items-center gap-1 text-xs text-brand">

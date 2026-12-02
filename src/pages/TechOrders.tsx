@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
+import { useAuth } from '../auth';
 import { Badge, KindChip, card, fmt } from '../ui';
 
 interface Order {
@@ -15,13 +16,22 @@ interface Order {
 
 export default function TechOrders() {
   const [rows, setRows] = useState<Order[]>([]);
+  const { session } = useAuth();
+  const uid = session!.user.id;
   useEffect(() => {
-    supabase
-      .from('work_orders')
-      .select('id,order_no,client_name,location_text,scheduled_at,status,kind')
-      .order('scheduled_at', { ascending: false })
-      .then(({ data }) => setRows((data ?? []) as Order[]));
-  }, []);
+    // فلترة صريحة بالأوامر المتسندة لي (الإداري بيشوف كل الأوامر بالـ RLS، فلازم نفلتر هنا)
+    (async () => {
+      const { data: mine } = await supabase.from('work_order_techs').select('work_order_id').eq('tech_id', uid);
+      const ids = (mine ?? []).map((x) => x.work_order_id as string);
+      if (!ids.length) return setRows([]);
+      const { data } = await supabase
+        .from('work_orders')
+        .select('id,order_no,client_name,location_text,scheduled_at,status,kind')
+        .in('id', ids)
+        .order('scheduled_at', { ascending: false });
+      setRows((data ?? []) as Order[]);
+    })();
+  }, [uid]);
 
   return (
     <div>

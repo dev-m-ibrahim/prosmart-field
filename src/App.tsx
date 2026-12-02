@@ -31,6 +31,7 @@ const adminNav: NavItem[] = [
   { to: '/admin/trips', label: 'المشاوير', icon: Car },
   { to: '/admin/feedback', label: 'آراء العملاء', icon: MessageSquareText },
   { to: '/admin/reports', label: 'التقارير', icon: FileText },
+  { to: '/tech', label: 'أوامري (كفني)', icon: Wrench },
   { to: '/admin/inbox', label: 'التنبيهات', icon: Bell },
   { to: '/admin/settings', label: 'الإعدادات', icon: Cog },
 ];
@@ -57,6 +58,12 @@ const storeNav: NavItem[] = [
 function AdminShell() {
   const { isStockManager } = useAuth();
   return <Shell nav={isStockManager ? adminNav : adminNav.filter((n) => n.to !== '/admin/returns')} />;
+}
+
+// الإداري اللي متسند له أوامر شغل بيفتح نفس شاشات الفني، ومعاه زرار الرجوع للوحة الإدارة
+function TechShell() {
+  const { profile } = useAuth();
+  return <Shell nav={profile?.role === 'admin' ? [{ to: '/admin', label: 'لوحة الإدارة', icon: ClipboardList }, ...techNav] : techNav} />;
 }
 
 function Splash() {
@@ -113,8 +120,8 @@ export default function App() {
         <Route
           path="/tech"
           element={
-            <RequireRole roles={['technician']}>
-              <Shell nav={techNav} />
+            <RequireRole roles={['technician', 'admin']}>
+              <TechShell />
             </RequireRole>
           }
         >

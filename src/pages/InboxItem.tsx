@@ -46,7 +46,13 @@ export default function InboxItem() {
   }, [nid, uid]);
 
   // technicians open their order at /tech/:id; admins see it in the orders list
-  const orderLink = m?.work_order_id ? (profile?.role === 'technician' ? `/tech/${m.work_order_id}` : profile?.role === 'admin' ? '/admin' : null) : null;
+  const [assigned, setAssigned] = useState(false);
+  useEffect(() => {
+    if (!m?.work_order_id || profile?.role !== 'admin') return;
+    supabase.from('work_order_techs').select('work_order_id').eq('work_order_id', m.work_order_id).eq('tech_id', uid).maybeSingle()
+      .then(({ data }) => setAssigned(!!data));
+  }, [m?.work_order_id, profile?.role, uid]);
+  const orderLink = m?.work_order_id ? (profile?.role === 'technician' || (profile?.role === 'admin' && assigned) ? `/tech/${m.work_order_id}` : profile?.role === 'admin' ? '/admin' : null) : null;
 
   return (
     <div className="space-y-4">
