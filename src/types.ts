@@ -11,6 +11,7 @@ export interface Profile {
   can_whatsapp?: boolean; // WhatsApp confirm button (the owner can switch it off per user)
   can_manage_catalog?: boolean; // may add / edit / delete the survey device catalog (the owner always can)
   can_manage_orders?: boolean; // may edit / delete work orders (set by the owner admin)
+  can_see_credentials?: boolean; // may read the device passwords (IP / user / password) — set by the owner
 }
 
 export const roleLabel: Record<Role, string> = {

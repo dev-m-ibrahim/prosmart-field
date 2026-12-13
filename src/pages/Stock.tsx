@@ -34,7 +34,7 @@ export default function Stock() {
   const [hist, setHist] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const { isStockManager } = useAuth();
-  const canEdit = isStockManager; // only the stock manager (andro@prosmart.app) adds / edits / deletes stock
+  const canEdit = isStockManager; // مدير المخزن بس (STOCK_MANAGER_EMAIL في lib/config.ts) بيضيف ويعدل ويحذف
   const [msg, setMsg] = useState('');
   const fail = (m: string) => {
     setMsg(m);
@@ -44,7 +44,7 @@ export default function Stock() {
   const hide = async (r: Bal) => {
     const { data, error } = await supabase.from('products').update({ is_hidden: true }).eq('id', r.product_id).select('id');
     if (error) return fail(error.message.includes('is_hidden') ? 'شغّل sql/step17.sql في Supabase الأول (عمود الإخفاء مش موجود).' : error.message);
-    if (!data || data.length === 0) return fail('الإخفاء اترفض من الصلاحيات. لازم تكون داخل بحساب andro@prosmart.app.');
+    if (!data || data.length === 0) return fail('الإخفاء اترفض من الصلاحيات. لازم تكون داخل بحساب مدير المخزن.');
     setMsg('');
     load();
   };
@@ -59,7 +59,7 @@ export default function Stock() {
       }
       return fail(error.message);
     }
-    if (!data || data.length === 0) return fail('الحذف اترفض من الصلاحيات (RLS). تأكد إنك داخل بحساب andro@prosmart.app وإن step16.sql اتشغّل.');
+    if (!data || data.length === 0) return fail('الحذف اترفض من الصلاحيات (RLS). تأكد إنك داخل بحساب مدير المخزن وإن step16.sql اتشغّل.');
     setMsg('');
     load();
   };

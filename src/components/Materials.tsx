@@ -17,7 +17,6 @@ export interface MatLine {
 type Pick = '' | 'installed' | 'returned';
 
 /** Technician: what was issued to this order → how much I installed / how much I return to the warehouse. */
-const MANAGER = 'andro@prosmart.app';
 
 /** Total still on the technician's account, from the last saved state. */
 function savedLeft(ls: MatLine[]) {
@@ -74,7 +73,7 @@ export default function Materials({ orderId, onLeft }: { orderId: string; onLeft
     onLeft?.(totalLeft);
     setMsg(
       totalLeft > 0
-        ? `تم الحفظ، بس لسه عليك ${totalLeft} من الخامات مش مسجّلة (مش مركّبة ولا مرتجعة). لازم تسلّمها لمدير المخزن (${MANAGER}).`
+        ? `تم الحفظ، بس لسه عليك ${totalLeft} من الخامات مش مسجّلة (مش مركّبة ولا مرتجعة). لازم تسلّمها لمدير المخزن.`
         : navigator.onLine
           ? 'تم الحفظ ✓ — المرتجع مستني موافقة مدير المخزن وبعدها بيرجع للمخزن'
           : 'تم الحفظ على الموبايل ✓ — هيترفع أول ما النت يرجع',
@@ -85,7 +84,7 @@ export default function Materials({ orderId, onLeft }: { orderId: string; onLeft
   return (
     <div className={card + ' space-y-3'}>
       <h2 className="flex items-center gap-2 font-bold"><PackageCheck size={18} /> الخامات المصروفة للأمر</h2>
-      <p className="text-xs text-fg/60">اكتب اللي ركّبته. اللي ما ركّبتوش لازم تسلّمه لمدير المخزن (andro@prosmart.app) وهو يوافق على استلامه ويرجع للمخزن. مينفعش تنصرف وعليك خامات مش مسجّلة.</p>
+      <p className="text-xs text-fg/60">اكتب اللي ركّبته. اللي ما ركّبتوش لازم تسلّمه لمدير المخزن وهو يوافق على استلامه ويرجع للمخزن. مينفعش تنصرف وعليك خامات مش مسجّلة.</p>
       {totalLeft > 0 && (
         <p className="rounded-lg bg-red-500/15 px-3 py-2 text-sm text-red-200">
           ⚠ عليك {totalLeft} من الخامات اللي استلمتها ما اتركّبتش. سجّلها "مرتجع" وسلّمها لمدير المخزن.
