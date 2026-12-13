@@ -54,6 +54,7 @@ export default function TechOrder() {
   const [msg, setMsg] = useState('');
   const [matLeft, setMatLeft] = useState(0); // خامات لسه على ذمة الفني (مش مركّبة ولا مرتجعة)
   const [busy, setBusy] = useState(false);
+  const [loaded, setLoaded] = useState(false); // اتقرأ الأمر؟ (لو مش مسند لي: للعرض بس)
   const [fbDone, setFbDone] = useState(false); // the customer already sent his opinion + signature from his own phone
   const [tasks, setTasks] = useState<{ id: string; title: string; bonus: number; status: string; tech_note: string | null }[]>([]);
   const [notes, setNotes] = useState<Record<string, string>>({});
@@ -100,6 +101,7 @@ export default function TechOrder() {
         })),
       );
     }
+    setLoaded(true);
   }, [id, uid]);
   useEffect(() => {
     load();
@@ -247,6 +249,11 @@ export default function TechOrder() {
         </div>
       </div>
 
+      {loaded && !me && (
+        <p className="rounded-xl bg-amber-400/15 px-3 py-2 text-sm text-amber-200">
+          {t('الأمر ده متشارك معاك للعرض بس — مش مسند لك، فمش هتقدر تسجل وصول أو انصراف.', 'This order is shared with you to view only — it is not assigned to you, so you cannot record arrival or departure.')}
+        </p>
+      )}
       {me && !me.acknowledged_at && !me.arrived_at && (
         <button onClick={ack} className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-brand py-3 font-bold text-brand">
           <CheckCheck /> استلمت الأمر

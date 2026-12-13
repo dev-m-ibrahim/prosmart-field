@@ -35,6 +35,19 @@ export function L({ t, children }: { t: string; children: ReactNode }) {
 export const fmt = (d: string) =>
   new Date(d).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
 
+/** 524288000 → "500 ميجابايت" */
+export const fmtBytes = (b: number | null | undefined): string => {
+  if (b == null) return '—';
+  const units = [t('بايت', 'B'), t('كيلوبايت', 'KB'), t('ميجابايت', 'MB'), t('جيجابايت', 'GB'), t('تيرابايت', 'TB')];
+  let v = Number(b);
+  let i = 0;
+  while (v >= 1024 && i < units.length - 1) {
+    v /= 1024;
+    i++;
+  }
+  return `${v >= 100 || i === 0 ? Math.round(v) : v.toFixed(1)} ${units[i]}`;
+};
+
 export const taskLabel: Record<string, string> = {
   pending: 'لسه',
   done: 'مستني موافقة',

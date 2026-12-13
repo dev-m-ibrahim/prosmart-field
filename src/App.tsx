@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { Bell, Car, ClipboardList, FileText, MessageSquareText, Package, PackageMinus, Settings as Cog, Undo2, Wrench } from 'lucide-react';
+import { Bell, Car, ClipboardList, FileText, Gauge, MessageSquareText, Package, PackageMinus, Settings as Cog, Undo2, Wrench } from 'lucide-react';
 import { useAuth } from './auth';
 import { homePath, type Role } from './types';
 import Shell, { type NavItem } from './components/Shell';
@@ -8,6 +8,7 @@ import Login from './pages/Login';
 import Placeholder from './pages/Placeholder';
 import Stock from './pages/Stock';
 import Reports from './pages/admin/Reports';
+import System from './pages/admin/System';
 import Inbox from './pages/Inbox';
 import InboxItem from './pages/InboxItem';
 import Issue from './pages/Issue';
@@ -31,6 +32,7 @@ const adminNav: NavItem[] = [
   { to: '/admin/trips', label: 'المشاوير', icon: Car },
   { to: '/admin/feedback', label: 'آراء العملاء', icon: MessageSquareText },
   { to: '/admin/reports', label: 'التقارير', icon: FileText },
+  { to: '/admin/system', label: 'النظام', icon: Gauge },
   { to: '/tech', label: 'أوامري (كفني)', icon: Wrench },
   { to: '/admin/inbox', label: 'التنبيهات', icon: Bell },
   { to: '/admin/settings', label: 'الإعدادات', icon: Cog },
@@ -113,6 +115,7 @@ export default function App() {
           <Route path="inbox/:nid" element={<InboxItem />} />
           <Route path="settings" element={<Settings />} />
           <Route path="reports" element={<Reports />} />
+          <Route path="system" element={<System />} />
           <Route path="trips" element={<Trips />} />
           <Route path="feedback" element={<Feedback />} />
         </Route>

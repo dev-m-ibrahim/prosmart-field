@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Share2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../auth';
+import { t } from '../i18n';
 import { Badge, KindChip, card, fmt } from '../ui';
 
 interface Order {
@@ -16,13 +18,21 @@ interface Order {
 
 export default function TechOrders() {
   const [rows, setRows] = useState<Order[]>([]);
+  const [shared, setShared] = useState<Set<string>>(new Set());
   const { session } = useAuth();
   const uid = session!.user.id;
   useEffect(() => {
     // فلترة صريحة بالأوامر المتسندة لي (الإداري بيشوف كل الأوامر بالـ RLS، فلازم نفلتر هنا)
+    // + الأوامر اللي اتشاركت معايا
     (async () => {
-      const { data: mine } = await supabase.from('work_order_techs').select('work_order_id').eq('tech_id', uid);
-      const ids = (mine ?? []).map((x) => x.work_order_id as string);
+      const [{ data: mine }, { data: sh }] = await Promise.all([
+        supabase.from('work_order_techs').select('work_order_id').eq('tech_id', uid),
+        supabase.from('work_order_shares').select('work_order_id').eq('user_id', uid),
+      ]);
+      const assigned = (mine ?? []).map((x) => x.work_order_id as string);
+      const sharedIds = (sh ?? []).map((x) => x.work_order_id as string);
+      setShared(new Set(sharedIds.filter((x) => !assigned.includes(x))));
+      const ids = [...new Set([...assigned, ...sharedIds])];
       if (!ids.length) return setRows([]);
       const { data } = await supabase
         .from('work_orders')
@@ -48,6 +58,11 @@ export default function TechOrders() {
               </div>
               <Badge s={r.status} />
             </div>
+            {shared.has(r.id) && (
+              <div className="mt-1 flex items-center gap-1 text-xs text-amber-200">
+                <Share2 size={12} /> {t('متشارك معاك — للعرض', 'Shared with you — view only')}
+              </div>
+            )}
             <div className="mt-1 text-sm text-fg/60">{r.location_text}</div>
             <div className="text-sm text-fg/60">{fmt(r.scheduled_at)}</div>
           </Link>
