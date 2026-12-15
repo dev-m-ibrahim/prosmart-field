@@ -11,7 +11,7 @@ interface AuthCtx {
   profile: Profile | null;
   loading: boolean;
   notice: string | null;
-  isStockManager: boolean; // STOCK_MANAGER_EMAIL only: edits stock + approves issue requests
+  isStockManager: boolean; // andro@prosmart.app only: edits stock + approves issue requests
   signIn: (email: string, password: string) => Promise<string | null>;
   signOut: () => Promise<void>;
 }

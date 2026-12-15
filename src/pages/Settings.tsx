@@ -138,12 +138,6 @@ function Users() {
               {t('إدارة كتالوج أجهزة المعاينة', 'Manage the survey device catalog')}
             </label>
           )}
-          {me?.is_owner && u.role === 'admin' && !u.is_owner && (
-            <label className="flex w-full items-center gap-1 text-xs text-amber-200">
-              <input type="checkbox" checked={u.can_see_credentials !== false} onChange={(e) => upd(u.id, { can_see_credentials: e.target.checked })} />
-              {t('يشوف باسوردات الأجهزة (IP / يوزر / باسورد)', 'Can see device credentials')}
-            </label>
-          )}
           {me?.is_owner && !u.is_owner && (
             <label className="flex w-full items-center gap-1 text-xs text-amber-200">
               <input type="checkbox" checked={u.can_whatsapp !== false} onChange={(e) => upd(u.id, { can_whatsapp: e.target.checked })} />

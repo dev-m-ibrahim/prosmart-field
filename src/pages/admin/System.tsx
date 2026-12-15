@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Database, HardDrive, RefreshCw, Trash2 } from 'lucide-react';
+import { Database, HardDrive, RefreshCw } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../auth';
 import { btn, card, fmt, fmtBytes, inp } from '../../ui';
@@ -44,8 +44,6 @@ const tableLabel: Record<string, string> = {
   device_tokens: 'أجهزة الإشعارات',
 };
 
-interface Orphans { count: number; bytes: number; files: { name: string; bytes: number; created_at: string }[] }
-
 const countLabel: Record<string, string> = {
   work_orders: 'أوامر شغل',
   surveys: 'معاينات',
@@ -89,8 +87,6 @@ export default function System() {
   const [mb, setMb] = useState('');
   const [smb, setSmb] = useState('');
   const [msg, setMsg] = useState('');
-  const [orph, setOrph] = useState<Orphans | null>(null);
-  const [orphErr, setOrphErr] = useState('');
 
   const load = useCallback(async () => {
     setBusy(true);
@@ -113,42 +109,6 @@ export default function System() {
   useEffect(() => {
     load();
   }, [load]);
-
-  const loadOrphans = useCallback(async () => {
-    const { data, error } = await supabase.rpc('storage_orphans', { p_limit: 200 });
-    if (error) {
-      setOrphErr(/storage_orphans|schema cache|Could not find/i.test(error.message)
-        ? 'شغّل sql/step20.sql في Supabase عشان تقرير الملفات يشتغل.'
-        : error.message);
-      return;
-    }
-    setOrphErr('');
-    setOrph((data ?? null) as Orphans | null);
-  }, []);
-  useEffect(() => {
-    loadOrphans();
-  }, [loadOrphans]);
-
-  const cleanOrphans = async () => {
-    if (!orph?.files.length) return;
-    if (!navigator.onLine) return setOrphErr('التنضيف محتاج نت.');
-    if (!window.confirm(`تحذف ${orph.count} ملف مش مرتبط بأي أمر (${fmtBytes(orph.bytes)}) من التخزين نهائيًا؟`)) return;
-    setOrphErr('');
-    setBusy(true);
-    for (let i = 0; i < orph.files.length; i += 50) {
-      const chunk = orph.files.slice(i, i + 50).map((x) => x.name);
-      const { error } = await supabase.storage.from('work-files').remove(chunk);
-      if (error) {
-        setBusy(false);
-        setOrphErr(error.message);
-        return;
-      }
-    }
-    setBusy(false);
-    setOrph(null);
-    loadOrphans();
-    load();
-  };
 
   const saveLimits = async () => {
     const db = Math.round(Number(mb) * 1048576);
@@ -217,31 +177,6 @@ export default function System() {
                 <span className="text-xs text-fg/60">{tb.rows} {t('صف', 'rows')} · <b className="text-fg/85">{fmtBytes(tb.bytes)}</b></span>
               </div>
             ))}
-          </div>
-
-          <div className={card + ' space-y-2'}>
-            <h2 className="flex items-center gap-2 font-bold"><Trash2 size={16} className="text-brand" /> {t('ملفات مش مرتبطة بأمر', 'Files not linked to any order')}</h2>
-            {orphErr && <p className="text-sm text-red-200">{orphErr}</p>}
-            {!orphErr && !orph && <p className="text-sm text-fg/60">{t('جاري القراءة...', 'Reading...')}</p>}
-            {!orphErr && orph && (
-              <>
-                <p className="text-sm text-fg/80">
-                  {orph.count === 0
-                    ? t('مفيش ملفات يتيمة ✓', 'No orphan files ✓')
-                    : `${orph.count} ${orph.count === 1 ? t('ملف واحد', 'file') : orph.count === 2 ? t('ملفين', 'files') : orph.count <= 10 ? t('ملفات', 'files') : t('ملف', 'files')} · ${fmtBytes(orph.bytes)}`}
-                </p>
-                {orph.count > 0 && (
-                  <>
-                    <p className="text-xs text-fg/50">
-                      {t('دي صور اترفعت واتنسيت (أمر اتحذف والملفات فضلت). تنضيفها بيرجّع مساحة التخزين.', 'Photos uploaded for orders that were deleted. Cleaning them frees storage space.')}
-                    </p>
-                    <button disabled={busy} onClick={cleanOrphans} className="rounded-xl border border-red-300/50 px-3 py-2 text-sm text-red-200 disabled:opacity-50">
-                      {t('نضّف الملفات دي', 'Clean these files')}
-                    </button>
-                  </>
-                )}
-              </>
-            )}
           </div>
 
           <div className={card + ' grid grid-cols-3 gap-2 text-center'}>

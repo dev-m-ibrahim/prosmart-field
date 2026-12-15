@@ -56,7 +56,7 @@ const storeNav: NavItem[] = [
   { to: '/store/settings', label: 'الإعدادات', icon: Cog },
 ];
 
-// المرتجعات بتظهر لمدير المخزن بس (STOCK_MANAGER_EMAIL) في قايمة الإداري
+// المرتجعات بتظهر لمدير المخزن بس (andro@prosmart.app) في قايمة الإداري
 function AdminShell() {
   const { isStockManager } = useAuth();
   return <Shell nav={isStockManager ? adminNav : adminNav.filter((n) => n.to !== '/admin/returns')} />;

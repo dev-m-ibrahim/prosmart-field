@@ -38,7 +38,6 @@ export default function TechOrders() {
         .from('work_orders')
         .select('id,order_no,client_name,location_text,scheduled_at,status,kind')
         .in('id', ids)
-        .is('archived_at', null) // المؤرشف مش بيظهر للفني
         .order('scheduled_at', { ascending: false });
       setRows((data ?? []) as Order[]);
     })();
