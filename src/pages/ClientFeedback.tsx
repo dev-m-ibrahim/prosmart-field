@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { CheckCircle2, Star } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import SignatureCanvas from '../components/SignatureCanvas';
+import { shrinkDataUrl } from '../lib/images';
 import { t } from '../i18n';
 import { btn, card, fmt, inp } from '../ui';
 
@@ -44,11 +45,13 @@ export default function ClientFeedback() {
     if (!rating) return setErr(t('من فضلك اختار تقييمك بالنجوم', 'Please choose a star rating'));
     if (!sig) return setErr(t('من فضلك وقّع في المربع', 'Please sign in the box'));
     setBusy(true);
+    // التوقيع بيتخزن جوه الداتابيز كصورة صغيرة — بنصغرها الأول عشان ما تاخدش مساحة
+    const small = await shrinkDataUrl(sig);
     const { error } = await supabase.rpc('feedback_submit', {
       p_token: token ?? '',
       p_rating: rating,
       p_comment: comment,
-      p_signature: sig,
+      p_signature: small,
       p_signer: signer,
       p_ua: navigator.userAgent,
     });

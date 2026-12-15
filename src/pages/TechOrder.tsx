@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { MapPin, MessageCircle, Phone, LogIn, LogOut, Plus, CheckCheck } from 'lucide-react';
+import { MapPin, MessageCircle, Phone, LogIn, LogOut, Plus, CheckCheck, Eye, EyeOff } from 'lucide-react';
 import { waLink } from '../lib/phone';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../auth';
@@ -22,6 +22,7 @@ interface Order {
   details: string | null;
   status: string;
   kind?: string;
+  parent_order_id?: string | null;
 }
 interface Cred {
   id?: string;
@@ -55,6 +56,8 @@ export default function TechOrder() {
   const [matLeft, setMatLeft] = useState(0); // خامات لسه على ذمة الفني (مش مركّبة ولا مرتجعة)
   const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState(false); // اتقرأ الأمر؟ (لو مش مسند لي: للعرض بس)
+  const [parentNo, setParentNo] = useState<number | null>(null); // رقم المعاينة/الأمر الأصلي
+  const [showPw, setShowPw] = useState<Record<string, boolean>>({}); // إظهار باسورد جهاز واحد بواحد
   const [fbDone, setFbDone] = useState(false); // the customer already sent his opinion + signature from his own phone
   const [tasks, setTasks] = useState<{ id: string; title: string; bonus: number; status: string; tech_note: string | null }[]>([]);
   const [notes, setNotes] = useState<Record<string, string>>({});
@@ -64,12 +67,18 @@ export default function TechOrder() {
   const load = useCallback(async () => {
     const { data: ord } = await supabase.from('work_orders').select('*').eq('id', id!).single();
     setO(ord as Order);
+    if (ord?.parent_order_id) {
+      const { data: par } = await supabase.from('work_orders').select('order_no').eq('id', ord.parent_order_id).maybeSingle();
+      setParentNo((par?.order_no as number) ?? null);
+    } else {
+      setParentNo(null);
+    }
     const { data: m } = await supabase
       .from('work_order_techs')
       .select('arrived_at,departed_at,acknowledged_at')
       .eq('work_order_id', id!)
       .eq('tech_id', uid)
-      .single();
+      .maybeSingle(); // الأمر ممكن يكون متشارك معايا بس (مش مسند) — مفيش صف هنا
     setMe(m);
     const { data: tk } = await supabase
       .from('work_order_tasks')
@@ -228,6 +237,11 @@ export default function TechOrder() {
         </div>
         <div className="text-sm text-fg/70">{fmt(o.scheduled_at)}</div>
         <div className="text-sm text-fg/70">{o.location_text}</div>
+        {parentNo != null && (
+          <div className="text-xs text-amber-200">
+            {o.kind === 'maintenance' ? t('صيانة لأمر', 'Maintenance for order') : t('من معاينة', 'From survey')} #{parentNo}
+          </div>
+        )}
         {o.details && <p className="whitespace-pre-wrap text-sm">{o.details}</p>}
         <div className="flex gap-2 pt-1">
           <a href={`tel:${o.client_phone}`} className="flex flex-1 items-center justify-center gap-1 rounded-xl border border-navy-600 py-2 text-sm">
@@ -347,7 +361,18 @@ export default function TechOrder() {
                 <input disabled={!!c.id} placeholder="الاسم / المكان" className={inp} value={c.label} onChange={(e) => setCred(i, 'label', e.target.value)} />
                 <input disabled={!!c.id} dir="ltr" placeholder="IP" className={inp} value={c.ip_address} onChange={(e) => setCred(i, 'ip_address', e.target.value)} />
                 <input disabled={!!c.id} dir="ltr" placeholder="اليوزر" className={inp} value={c.username} onChange={(e) => setCred(i, 'username', e.target.value)} />
-                <input disabled={!!c.id} dir="ltr" placeholder="الباسورد" className={inp + ' col-span-2'} value={c.password} onChange={(e) => setCred(i, 'password', e.target.value)} />
+                {c.id ? (
+                  <div className="col-span-2 flex items-center gap-2">
+                    <input disabled dir="ltr" className={inp} value={showPw[c.id] ? c.password : '••••••••'} />
+                    <button type="button" aria-label={t('إظهار الباسورد', 'Show password')}
+                      onClick={() => setShowPw({ ...showPw, [c.id!]: !showPw[c.id!] })}
+                      className="rounded-lg border border-navy-600 p-2 text-fg/70">
+                      {showPw[c.id] ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  </div>
+                ) : (
+                  <input dir="ltr" placeholder="الباسورد" className={inp + ' col-span-2'} value={c.password} onChange={(e) => setCred(i, 'password', e.target.value)} />
+                )}
               </div>
             ))}
             <button type="button" onClick={() => setCreds([...creds, { kind: 'camera', label: '', ip_address: '', username: '', password: '' }])} className="flex items-center gap-1 text-sm text-brand">

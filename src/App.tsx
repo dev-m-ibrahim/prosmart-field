@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { Bell, Car, ClipboardList, FileText, Gauge, MessageSquareText, Package, PackageMinus, Settings as Cog, Undo2, Wrench } from 'lucide-react';
+import { Bell, Car, ClipboardList, FileSpreadsheet, FileText, Gauge, MessageSquareText, Package, PackageMinus, Settings as Cog, Undo2, Wrench } from 'lucide-react';
 import { useAuth } from './auth';
 import { homePath, type Role } from './types';
 import Shell, { type NavItem } from './components/Shell';
 import Login from './pages/Login';
 import Placeholder from './pages/Placeholder';
 import Stock from './pages/Stock';
+import StockImport from './pages/admin/StockImport';
 import Reports from './pages/admin/Reports';
 import System from './pages/admin/System';
 import Inbox from './pages/Inbox';
@@ -27,6 +28,7 @@ import ClientFeedback from './pages/ClientFeedback';
 const adminNav: NavItem[] = [
   { to: '/admin', label: 'الأوامر', icon: ClipboardList, end: true },
   { to: '/admin/stock', label: 'المخزن', icon: Package },
+  { to: '/admin/stock/import', label: 'استيراد أرصدة', icon: FileSpreadsheet },
   { to: '/admin/issue', label: 'صرف', icon: PackageMinus },
   { to: '/admin/returns', label: 'المرتجعات', icon: Undo2 },
   { to: '/admin/trips', label: 'المشاوير', icon: Car },
@@ -56,10 +58,12 @@ const storeNav: NavItem[] = [
   { to: '/store/settings', label: 'الإعدادات', icon: Cog },
 ];
 
-// المرتجعات بتظهر لمدير المخزن بس (andro@prosmart.app) في قايمة الإداري
+// المرتجعات بتظهر لمدير المخزن بس (STOCK_MANAGER_EMAIL) في قايمة الإداري
 function AdminShell() {
   const { isStockManager } = useAuth();
-  return <Shell nav={isStockManager ? adminNav : adminNav.filter((n) => n.to !== '/admin/returns')} />;
+  // المرتجعات واستيراد الأرصدة لمدير المخزن بس
+  const managerOnly = ['/admin/returns', '/admin/stock/import'];
+  return <Shell nav={isStockManager ? adminNav : adminNav.filter((n) => !managerOnly.includes(n.to))} />;
 }
 
 // الإداري اللي متسند له أوامر شغل بيفتح نفس شاشات الفني، ومعاه زرار الرجوع للوحة الإدارة
@@ -109,6 +113,7 @@ export default function App() {
         >
           <Route index element={<Orders />} />
           <Route path="stock" element={<Stock />} />
+          <Route path="stock/import" element={<StockImport />} />
           <Route path="issue" element={<Issue />} />
           <Route path="returns" element={<Returns />} />
           <Route path="inbox" element={<Inbox />} />
