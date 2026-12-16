@@ -10,6 +10,11 @@
 -- وبتتسجل في سجل العمليات باسم اللي عملها ووقتها.
 -- الصنف المربوط بمستند مبيتمسحش، وبيرجع سبب واضح (رقم أمر الشغل اللي ماسكه).
 
+-- ملاحظة: نسخة قديمة من الدالة دي موجودة في السكيما الأساسية بنوع رجوع مختلف،
+-- فلازم تتشال الأول (create or replace مش بيعرف يغيّر نوع الرجوع).
+drop function if exists public.delete_product(uuid);
+drop function if exists public.product_blockers(uuid);
+
 create or replace function public.product_blockers(p_pid uuid) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare

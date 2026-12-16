@@ -11,6 +11,13 @@
 -- أقرب الأصناف، والأدمن هو اللي يربطه أو يقرر إنه جديد.
 -- ═══════════════════════════════════════════════════════════════════════════
 
+-- نفس الحكاية لو فيه نسخة قديمة من أي دالة بنوع رجوع مختلف: تتشال الأول (create or replace مش بيغيّر نوع الرجوع)
+drop function if exists public.stock_import_preview(jsonb);
+drop function if exists public.stock_import_apply(text, text, text, jsonb);
+drop function if exists public.stock_adjustments_list();
+drop function if exists public.stock_name_score(text, text);
+drop function if exists public.stock_norm(text);
+
 -- ───────── 0) تطبيع الأسماء للمقارنة ─────────
 -- trim + مسافات متكررة + «-» و«–» و«—» واحد + أ/إ/آ/ٱ = ا + ى = ي + ة = ه
 -- + شيل التشكيل والتطويل + حروف صغيرة.

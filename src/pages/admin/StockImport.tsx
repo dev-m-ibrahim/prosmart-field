@@ -385,6 +385,19 @@ export default function StockImport() {
     runPreview(ids, buildRows(ids, next));
   };
 
+  /** قرار واحد لكل الصفوف اللي محتاجة قرار: اعتبرها أصناف جديدة */
+  const markAllNew = () => {
+    if (!preview) return;
+    const next = { ...decisions };
+    preview.rows
+      .filter((r) => r.status === 'unmatched')
+      .forEach((r) => {
+        next[stableId(r.line)] = { create: true };
+      });
+    setDecisions(next);
+    runPreview(sent.ids, buildRows(sent.ids, next));
+  };
+
   const apply = async () => {
     if (!preview) return;
     const s = preview.summary;
@@ -716,12 +729,17 @@ export default function StockImport() {
           )}
 
           {s.unmatched > 0 && (
-            <p className="rounded-xl bg-amber-400/10 px-3 py-2 text-sm text-amber-200">
-              {t(
-                `فيه ${s.unmatched} صف محتاج قرار (اربطه أو صنف جديد أو استبعده) قبل التطبيق.`,
-                `${s.unmatched} rows need a decision (link, new item, or skip) before applying.`,
-              )}
-            </p>
+            <div className="space-y-2 rounded-xl bg-amber-400/10 px-3 py-2">
+              <p className="text-sm text-amber-200">
+                {t(
+                  `فيه ${s.unmatched} صف محتاج قرار (اربطه أو صنف جديد أو استبعده) قبل التطبيق.`,
+                  `${s.unmatched} rows need a decision (link, new item, or skip) before applying.`,
+                )}
+              </p>
+              <button onClick={markAllNew} className="rounded-xl border border-amber-300/50 px-3 py-1.5 text-sm text-amber-200">
+                {t('اعتبر الصفوف دي كلها «صنف جديد»', 'Treat all of these as new items')}
+              </button>
+            </div>
           )}
 
           <label className="block space-y-1 text-sm">
