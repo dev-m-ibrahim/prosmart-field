@@ -100,7 +100,7 @@ It replaces paper notes and scattered WhatsApp messages with one organised workf
 - 📴 Offline mode — data is queued and synced when the signal returns
 
 ### 🔐 Stock permissions & issue approval
-- Only **andro@prosmart.app** can add / edit / delete stock (enforced in the database).
+- **andro@prosmart.app** (stock manager) and the **owner** account can add / edit / delete stock (enforced in the database — `is_stock_manager()`, step23).
 - Any admin / storekeeper **requests** an issue; stock is deducted only after that account approves it.
 
 ### 🚗 Drivers

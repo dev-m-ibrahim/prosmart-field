@@ -11,13 +11,17 @@ interface AuthCtx {
   profile: Profile | null;
   loading: boolean;
   notice: string | null;
-  isStockManager: boolean; // STOCK_MANAGER_EMAIL only: edits stock + approves issue requests
+  isStockManager: boolean; // stock manager (STOCK_MANAGER_EMAIL) or the owner: edits stock + approves issue requests
   signIn: (email: string, password: string) => Promise<string | null>;
   signOut: () => Promise<void>;
 }
 
 const Ctx = createContext<AuthCtx>(null!);
 export const useAuth = () => useContext(Ctx);
+
+/** يقدر يدير المخزن: مدير المخزن (STOCK_MANAGER_EMAIL) أو المالك — نفس قاعدة is_stock_manager() في الداتابيز */
+export const canManageStock = (p: Profile | null, email: string | null) =>
+  !!p && ((email ?? '').toLowerCase() === STOCK_MANAGER_EMAIL || !!p.is_owner);
 
 // When the phone is offline and the saved token has expired, supabase-js cannot refresh it and reports "no session".
 // We then keep the user inside the app using the saved session; the token is refreshed automatically once online.
@@ -111,7 +115,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const isStockManager = !!profile && (session?.user.email ?? '').toLowerCase() === STOCK_MANAGER_EMAIL;
+  // مدير المخزن أو المالك: الاتنين ليهم كل صلاحيات المخزن (نفس القاعدة في الداتابيز — step23)
+  const isStockManager = canManageStock(profile, session?.user.email ?? null);
 
   return (
     <Ctx.Provider value={{ session, profile, loading, notice, isStockManager, signIn, signOut }}>

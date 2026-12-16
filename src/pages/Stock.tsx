@@ -36,7 +36,7 @@ export default function Stock() {
   const [editing, setEditing] = useState<string | null>(null);
   const { isStockManager } = useAuth();
   const nav = useNavigate();
-  const canEdit = isStockManager; // مدير المخزن بس (STOCK_MANAGER_EMAIL في lib/config.ts) بيضيف ويعدل ويحذف
+  const canEdit = isStockManager; // مدير المخزن أو المالك بيضيف ويعدل ويحذف (lib/config.ts + step23)
   const [msg, setMsg] = useState('');
   const fail = (m: string) => {
     setMsg(m);
@@ -92,12 +92,12 @@ export default function Stock() {
     <div>
       {!canEdit && (
         <p className="mb-3 rounded-lg bg-navy-800 px-3 py-2 text-xs text-fg/70">
-          عرض فقط — الإضافة والتعديل والحذف في المخزن لمدير المخزن بس. للصرف استخدم تبويب «صرف» وهيوصل لمدير المخزن للموافقة.
+          عرض فقط — الإضافة والتعديل والحذف في المخزن لمدير المخزن أو المالك. للصرف استخدم تبويب «صرف» وهيوصل لمدير المخزن للموافقة.
         </p>
       )}
-      <div className="mb-4 flex items-center justify-between">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-bold">المخزن</h1>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
           {canEdit && (
             <button className="rounded-xl border border-navy-600 px-3 py-2.5 text-sm" onClick={() => setManage(!manage)}>الفئات</button>
           )}
@@ -110,7 +110,7 @@ export default function Stock() {
             <History size={16} />
           </button>
           {canEdit && (
-            <button className={btn + ' flex items-center gap-1'} onClick={() => setOpen(!open)}>
+            <button className={btn + ' flex items-center gap-1 whitespace-nowrap'} onClick={() => setOpen(!open)}>
               <Plus size={16} />
               استلام بضاعة
             </button>
