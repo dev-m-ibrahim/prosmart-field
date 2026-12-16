@@ -52,17 +52,28 @@ export default function Stock() {
   };
   const remove = async (r: Bal) => {
     if (!window.confirm(`حذف "${r.name}" نهائيًا من المخزن؟`)) return;
-    const { data, error } = await supabase.from('products').delete().eq('id', r.product_id).select('id');
+    const { data, error } = await supabase.rpc('delete_product', { p_pid: r.product_id });
     if (error) {
-      if (error.code === '23503') {
-        // عليه حركات مخزون: الداتا بيز بترفض الحذف، فبنعرض الإخفاء بدل الحذف
-        if (window.confirm(`"${r.name}" عليه حركات مخزون ومينفعش يتحذف نهائيًا.\nتخفيه من المخزن بدل الحذف؟ (السجل والحركات بتفضل محفوظة)`)) await hide(r);
-        return;
-      }
-      return fail(error.message);
+      // الدالة لسه مش موجودة في الداتابيز (step24 ما اتشغّلش)
+      return fail(
+        /delete_product|schema cache|does not exist/i.test(error.message)
+          ? 'شغّل sql/step24.sql في Supabase الأول (دالة الحذف النهائي لسه مش موجودة).'
+          : error.message,
+      );
     }
-    if (!data || data.length === 0) return fail('الحذف اترفض من الصلاحيات (RLS). تأكد إنك داخل بحساب مدير المخزن وإن step16.sql اتشغّل.');
-    setMsg('');
+    const res = data as { ok?: boolean; movements?: number; blockers?: { label: string; count?: number }[] };
+    if (!res?.ok) {
+      // مربوط بمستند: بنقول إيه اللي ماسكه، وبعدين نعرض الإخفاء بدل الحذف
+      const why = (res?.blockers ?? []).map((b) => `• ${b.label}${b.count ? ` (${b.count})` : ''}`).join('\n');
+      if (
+        window.confirm(
+          `"${r.name}" مش هينفع يتمسح نهائيًا لأنه مربوط بـ:\n${why}\n\nتخفيه من المخزن بدل الحذف؟ (السجل والحركات بتفضل محفوظة)`,
+        )
+      )
+        await hide(r);
+      return;
+    }
+    setMsg(`تم حذف "${r.name}" نهائيًا — اتشال معاه ${Number(res.movements ?? 0)} حركة مخزون.`);
     load();
   };
 
